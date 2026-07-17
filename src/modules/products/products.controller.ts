@@ -1,9 +1,23 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  BadRequestException,
+  UseGuards,
+} from '@nestjs/common';
 import { ProductsService } from './products.service';
 import { Product } from './product.entity';
 import { CreateProductDto, UpdateProductDto } from './product.dto';
+import { Roles } from '../auth/auth.decorators';
+import { RolesGuard } from '../auth/roles.guard';
 
 @Controller('products')
+@Roles('admin')
+@UseGuards(RolesGuard)
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
@@ -21,13 +35,16 @@ export class ProductsController {
   async create(@Body() createProductDto: CreateProductDto): Promise<Product> {
     try {
       return await this.productsService.create(createProductDto);
-    } catch (error) {
+    } catch {
       throw new BadRequestException('Failed to create product');
     }
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto): Promise<Product> {
+  update(
+    @Param('id') id: string,
+    @Body() updateProductDto: UpdateProductDto,
+  ): Promise<Product> {
     return this.productsService.update(+id, updateProductDto);
   }
 

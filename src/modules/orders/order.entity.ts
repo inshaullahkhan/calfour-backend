@@ -2,8 +2,25 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
+  ManyToOne,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from 'typeorm';
+import { User } from '../users/user.entity';
+
+export type OrderStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'in_production'
+  | 'ready'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+export type PaymentStatus = 'unpaid' | 'paid';
+export type ShirtTheme = 'white' | 'black';
+export type ShirtSize = 'S' | 'M' | 'L' | 'XL';
 
 @Entity('orders')
 export class Order {
@@ -25,8 +42,45 @@ export class Order {
   @Column({ type: 'text', nullable: true })
   notes: string | null;
 
-  @Column({ type: 'varchar', length: 50, default: 'white' })
-  shirtTheme: string;
+  @Column({ type: 'varchar', length: 20, default: 'white' })
+  shirtTheme: ShirtTheme;
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  size: ShirtSize | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  paymentTransactionId: string | null;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  totalAmount: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  designItemCount: number | null;
+
+  @Column({ type: 'int', nullable: true, default: 1 })
+  quantity: number | null;
+
+  @Column({ type: 'boolean', default: false })
+  isNewCustomer: boolean;
+
+  @Column({ type: 'varchar', length: 30, default: 'pending' })
+  status: OrderStatus;
+
+  @Column({ type: 'varchar', length: 20, default: 'unpaid' })
+  paymentStatus: PaymentStatus;
+
+  @Column({ type: 'text', nullable: true })
+  adminNotes: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  userId: number | null;
+
+  @ManyToOne(() => User, (user) => user.orders, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'userId' })
+  user: User | null;
 
   @Column({ type: 'varchar', length: 500 })
   paymentScreenshotPath: string;
@@ -42,4 +96,7 @@ export class Order {
 
   @CreateDateColumn()
   createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
 }

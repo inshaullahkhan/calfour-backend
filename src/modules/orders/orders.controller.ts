@@ -118,6 +118,7 @@ export class OrdersController {
         notes: body.notes,
         shirtTheme: body.shirtTheme,
         size: body.size,
+        shirtUse: body.shirtUse,
         paymentTransactionId: body.paymentTransactionId,
         totalAmount: body.totalAmount,
         designItemCount: body.designItemCount,

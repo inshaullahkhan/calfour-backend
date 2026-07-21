@@ -36,6 +36,7 @@ export class GoogleSheetsService {
       address: order.address ?? '',
       notes: order.notes ?? '',
       shirtTheme: order.shirtTheme,
+      shirtUse: order.shirtUse ?? '',
       createdAt: order.createdAt?.toISOString() ?? new Date().toISOString(),
       paymentScreenshot: this.toBase64Payload(files.paymentScreenshot),
       frontImage: this.toBase64Payload(files.frontImage),

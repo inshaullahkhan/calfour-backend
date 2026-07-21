@@ -17,6 +17,7 @@ import type {
   PaymentStatus,
   ShirtSize,
   ShirtTheme,
+  ShirtUse,
 } from './order.entity';
 import { GoogleSheetsService } from './google-sheets.service';
 import { UpdateOrderDto } from './orders.dto';
@@ -29,6 +30,7 @@ export interface CreateOrderInput {
   notes?: string;
   shirtTheme?: string;
   size?: string;
+  shirtUse?: string;
   paymentTransactionId?: string;
   totalAmount?: string;
   designItemCount?: string;
@@ -51,6 +53,7 @@ export type OrderResponse = {
   notes?: string;
   shirtTheme: ShirtTheme;
   size?: ShirtSize;
+  shirtUse?: ShirtUse;
   paymentTransactionId?: string;
   totalAmount?: number;
   designItemCount?: number;
@@ -92,6 +95,7 @@ export class OrdersService {
       notes: order.notes ?? undefined,
       shirtTheme: order.shirtTheme,
       size: order.size ?? undefined,
+      shirtUse: order.shirtUse ?? undefined,
       paymentTransactionId: order.paymentTransactionId ?? undefined,
       totalAmount:
         order.totalAmount != null ? Number(order.totalAmount) : undefined,
@@ -130,18 +134,46 @@ export class OrdersService {
     if (!input.size || !['S', 'M', 'L', 'XL'].includes(input.size)) {
       throw new BadRequestException('Valid shirt size (S, M, L, XL) is required');
     }
+    if (!input.shirtUse || !['gym_sports', 'casual'].includes(input.shirtUse)) {
+      throw new BadRequestException('Please select gym/sports use or casual use');
+    }
 
-    let user = authUser ? await this.usersService.findById(authUser.id) : null;
+    let user =
+      authUser?.role === 'customer'
+        ? await this.usersService.findById(authUser.id)
+        : null;
     let isNewCustomer = false;
 
-    if (!user) {
-      const result = await this.usersService.createCustomer({
-        name: customerName,
-        email,
-        phone,
-      });
-      user = result.user;
-      isNewCustomer = result.isNew;
+    // Never attach checkout to an admin account (leftover studio sessions).
+    if (!user || user.role !== 'customer') {
+      try {
+        const result = await this.usersService.createCustomer({
+          name: customerName,
+          email,
+          phone,
+        });
+        user = result.user;
+        isNewCustomer = result.isNew;
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Could not create customer account';
+        throw new BadRequestException(message);
+      }
+    } else if (user.email !== email) {
+      // Logged-in customer used a different checkout email — prefer the order email account.
+      try {
+        const result = await this.usersService.createCustomer({
+          name: customerName,
+          email,
+          phone,
+        });
+        user = result.user;
+        isNewCustomer = result.isNew;
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Could not create customer account';
+        throw new BadRequestException(message);
+      }
     }
 
     const order = this.ordersRepository.create({
@@ -152,6 +184,7 @@ export class OrdersService {
       notes: input.notes?.trim() || null,
       shirtTheme: input.shirtTheme === 'black' ? 'black' : 'white',
       size: input.size as ShirtSize,
+      shirtUse: input.shirtUse as ShirtUse,
       paymentTransactionId: input.paymentTransactionId.trim(),
       totalAmount: this.parseDecimal(input.totalAmount),
       designItemCount: this.parseIntOrNull(input.designItemCount),
@@ -230,15 +263,27 @@ export class OrdersService {
 
     let user = order.userId
       ? await this.usersService.findById(order.userId)
-      : await this.usersService.findByEmail(order.email);
+      : null;
 
-    if (!user) {
-      const created = await this.usersService.createCustomer({
-        name: order.customerName,
-        email: order.email,
-        phone: order.phone,
-      });
-      user = created.user;
+    // Older orders may be linked to an admin session — always resolve a customer account.
+    if (!user || user.role !== 'customer') {
+      user = await this.usersService.findByEmail(order.email);
+    }
+
+    if (!user || user.role !== 'customer') {
+      try {
+        const created = await this.usersService.createCustomer({
+          name: order.customerName,
+          email: order.email,
+          phone: order.phone ?? undefined,
+        });
+        user = created.user;
+      } catch {
+        return { order: this.toResponse(order) };
+      }
+    }
+
+    if (order.userId !== user.id) {
       order.userId = user.id;
       await this.ordersRepository.save(order);
     }

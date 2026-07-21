@@ -52,6 +52,9 @@ export class UsersService implements OnModuleInit {
     const email = input.email.trim().toLowerCase();
     const existing = await this.findByEmail(email);
     if (existing) {
+      if (existing.role === 'admin') {
+        throw new Error('This email is reserved for studio admin access');
+      }
       let dirty = false;
       if (input.name?.trim() && existing.name !== input.name.trim()) {
         existing.name = input.name.trim();

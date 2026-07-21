@@ -21,6 +21,7 @@ export type OrderStatus =
 export type PaymentStatus = 'unpaid' | 'paid';
 export type ShirtTheme = 'white' | 'black';
 export type ShirtSize = 'S' | 'M' | 'L' | 'XL';
+export type ShirtUse = 'gym_sports' | 'casual';
 
 @Entity('orders')
 export class Order {
@@ -47,6 +48,9 @@ export class Order {
 
   @Column({ type: 'varchar', length: 10, nullable: true })
   size: ShirtSize | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  shirtUse: ShirtUse | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   paymentTransactionId: string | null;

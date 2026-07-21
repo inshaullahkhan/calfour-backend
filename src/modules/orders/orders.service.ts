@@ -22,6 +22,7 @@ import type {
 import { GoogleSheetsService } from './google-sheets.service';
 import { OrderEmailService } from './order-email.service';
 import { UpdateOrderDto } from './orders.dto';
+import { getPublicApiUrl } from '../../config/env.config';
 
 export interface CreateOrderInput {
   customerName: string;
@@ -332,7 +333,9 @@ export class OrdersService {
   private toPublicUrl(relativePath: string | null | undefined): string | undefined {
     if (!relativePath) return undefined;
     const normalized = relativePath.replace(/\\/g, '/').replace(/^\/+/, '');
-    return `/uploads/${normalized}`;
+    const path = `/uploads/${normalized}`;
+    const base = getPublicApiUrl();
+    return base ? `${base}${path}` : path;
   }
 
   private async persistFile(

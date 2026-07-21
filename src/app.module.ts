@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AppController } from './app.controller';
+import { shouldSynchronizeDatabase } from './config/env.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
 import { UsersModule } from './modules/users/users.module';
@@ -22,7 +24,7 @@ import { OrdersModule } from './modules/orders/orders.module';
         password: config.get<string>('DB_PASSWORD'),
         database: config.get<string>('DB_NAME'),
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: shouldSynchronizeDatabase(),
       }),
     }),
     UsersModule,
@@ -30,6 +32,7 @@ import { OrdersModule } from './modules/orders/orders.module';
     ProductsModule,
     OrdersModule,
   ],
+  controllers: [AppController],
   providers: [
     {
       provide: APP_GUARD,

@@ -20,6 +20,7 @@ import type {
   ShirtUse,
 } from './order.entity';
 import { GoogleSheetsService } from './google-sheets.service';
+import { OrderEmailService } from './order-email.service';
 import { UpdateOrderDto } from './orders.dto';
 
 export interface CreateOrderInput {
@@ -81,6 +82,7 @@ export class OrdersService {
     @InjectRepository(Order)
     private readonly ordersRepository: Repository<Order>,
     private readonly googleSheetsService: GoogleSheetsService,
+    private readonly orderEmailService: OrderEmailService,
     private readonly usersService: UsersService,
     private readonly authService: AuthService,
   ) {}
@@ -214,6 +216,7 @@ export class OrdersService {
 
     const finalOrder = await this.ordersRepository.save(saved);
     void this.googleSheetsService.syncOrder(finalOrder, files);
+    void this.orderEmailService.sendOrderConfirmation(finalOrder);
 
     const session = this.authService.issueSession(user);
     return {

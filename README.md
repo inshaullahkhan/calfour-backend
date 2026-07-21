@@ -23,6 +23,25 @@ Uploads: `http://localhost:3000/uploads/...`
 
 (Override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`)
 
+## Order confirmation emails
+
+After checkout, customers receive an order summary at their checkout email, sent from **`info@calfour.com`**.
+
+Set these in `.env` (emails are skipped until SMTP is configured):
+
+```env
+SMTP_HOST=smtp.your-provider.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=info@calfour.com
+SMTP_PASS=your_mailbox_password
+MAIL_FROM=info@calfour.com
+MAIL_FROM_NAME=Calfour
+PUBLIC_APP_URL=https://your-frontend-domain.com
+```
+
+`PUBLIC_APP_URL` is used for the “Track your order” link in the email.
+
 ## Main endpoints
 
 | Method | Path | Auth |

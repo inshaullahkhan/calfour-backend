@@ -6,10 +6,11 @@ import { Order } from './order.entity';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { GoogleSheetsService } from './google-sheets.service';
+import { OrderEmailService } from './order-email.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Order]), UsersModule, AuthModule],
   controllers: [OrdersController],
-  providers: [OrdersService, GoogleSheetsService],
+  providers: [OrdersService, GoogleSheetsService, OrderEmailService],
 })
 export class OrdersModule {}
